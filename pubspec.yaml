@@ -1,15 +1,16 @@
-name: chessassistant
-description: A professional task manager built with Flutter.
+name: checkmate_assistant
+description: Stockfish assistant & compact menu for Checkmate!
 publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.2.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  shared_preferences: ^2.2.2
+  stockfish: ^1.8.1
+  chess: ^0.8.1
 
 flutter:
   uses-material-design: true

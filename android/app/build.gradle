@@ -23,7 +23,7 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace = "com.chessassistant.myapp"
+    namespace = "com.chessassistant.myfuckingapp"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -37,7 +37,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.chessassistant.myapp"
+        applicationId = "com.chessassistant.myfuckingapp"
         minSdk = 24
         targetSdk = 33
         versionCode = flutterVersionCode.toInteger()
