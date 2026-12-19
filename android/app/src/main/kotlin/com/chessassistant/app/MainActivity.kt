@@ -1,46 +1,62 @@
-package com.amr.chessassist // FILL: نفس package مالك
+package com.chessassistant.app
 
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
-import androidx.core.content.ContextCompat
+import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private var pending: MethodChannel.Result? = null
-    private val REQ = 4242
 
-    override fun configureFlutterEngine(engine: FlutterEngine) {
-        super.configureFlutterEngine(engine)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "amr/capture").setMethodCallHandler { call, res ->
-            when (call.method) {
-                "start" -> {
-                    if (CaptureService.ready) { res.success(true); return@setMethodCallHandler }
-                    pending = res
-                    val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                    startActivityForResult(mpm.createScreenCaptureIntent(), REQ)
+    private val channelName = "com.chessassistant.app/capture"
+    private val requestMediaProjection = 2001
+    private var pendingResult: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startCapture" -> {
+                        pendingResult = result
+                        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                        startActivityForResult(manager.createScreenCaptureIntent(), requestMediaProjection)
+                    }
+                    "stopCapture" -> {
+                        stopService(Intent(this, CaptureService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
-                "grab" -> {
-                    val f = CaptureService.grab()
-                    if (f == null) res.error("nocap", "no frame", null) else res.success(f)
-                }
-                "toBack" -> { moveTaskToBack(true); res.success(true) }
-                "stop" -> { stopService(Intent(this, CaptureService::class.java)); res.success(true) }
-                else -> res.notImplemented()
             }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestMediaProjection) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                val serviceIntent = Intent(this, CaptureService::class.java).apply {
+                    putExtra(CaptureService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(CaptureService.EXTRA_RESULT_DATA, data)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(serviceIntent)
+                } else {
+                    startService(serviceIntent)
+                }
+                pendingResult?.success(true)
+            } else {
+                pendingResult?.success(false)
+            }
+            pendingResult = null
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(req: Int, code: Int, data: Intent?) {
-        super.onActivityResult(req, code, data)
-        if (req != REQ) return
-        if (code != Activity.RESULT_OK || data == null) { pending?.success(false); pending = null; return }
-        CaptureService.onReady = { pending?.success(true); pending = null }
-        ContextCompat.startForegroundService(
-            this, Intent(this, CaptureService::class.java).putExtra("code", code).putExtra("data", data)
-        )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
     }
 }
